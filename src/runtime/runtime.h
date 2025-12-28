@@ -94,6 +94,9 @@ JSValue createUrlModule(JSContext* ctx);
 JSValue createQuerystringModule(JSContext* ctx);
 JSValue createUtilModule(JSContext* ctx);
 JSValue createAssertModule(JSContext* ctx);
+JSValue createWorkerThreadsModule(JSContext* ctx);
+JSValue createSqliteModule(JSContext* ctx);
+JSValue createClusterModule(JSContext* ctx);
 
 // 네트워크 폴링 함수
 void pollNetServers();

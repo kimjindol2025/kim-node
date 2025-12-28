@@ -201,6 +201,15 @@ JSValue Runtime::getBuiltinModule(const char* name) {
     if (strcmp(name, "assert") == 0) {
         return createAssertModule(ctx_);
     }
+    if (strcmp(name, "worker_threads") == 0) {
+        return createWorkerThreadsModule(ctx_);
+    }
+    if (strcmp(name, "better-sqlite3") == 0 || strcmp(name, "sqlite3") == 0 || strcmp(name, "sqlite") == 0) {
+        return createSqliteModule(ctx_);
+    }
+    if (strcmp(name, "cluster") == 0) {
+        return createClusterModule(ctx_);
+    }
 
     return JS_UNDEFINED;
 }

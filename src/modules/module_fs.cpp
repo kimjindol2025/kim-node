@@ -322,10 +322,153 @@ static JSValue js_fs_appendFileSync(JSContext* ctx,
     return JS_UNDEFINED;
 }
 
+// ============================================================================
+// fs.promises API (async/await 지원)
+// ============================================================================
+
+// Promise 래퍼 헬퍼 - 동기 함수를 Promise로 감싸기
+static JSValue wrapInPromise(JSContext* ctx, JSValue result) {
+    JSValue promise, resolving_funcs[2];
+    promise = JS_NewPromiseCapability(ctx, resolving_funcs);
+
+    if (JS_IsException(result)) {
+        // reject
+        JSValue err = JS_GetException(ctx);
+        JS_Call(ctx, resolving_funcs[1], JS_UNDEFINED, 1, &err);
+        JS_FreeValue(ctx, err);
+    } else {
+        // resolve
+        JS_Call(ctx, resolving_funcs[0], JS_UNDEFINED, 1, &result);
+    }
+
+    JS_FreeValue(ctx, resolving_funcs[0]);
+    JS_FreeValue(ctx, resolving_funcs[1]);
+    JS_FreeValue(ctx, result);
+
+    return promise;
+}
+
+// fs.promises.readFile
+static JSValue js_fs_promises_readFile(JSContext* ctx,
+                                        JSValueConst this_val,
+                                        int argc, JSValueConst* argv) {
+    JSValue result = js_fs_readFileSync(ctx, this_val, argc, argv);
+    return wrapInPromise(ctx, result);
+}
+
+// fs.promises.writeFile
+static JSValue js_fs_promises_writeFile(JSContext* ctx,
+                                         JSValueConst this_val,
+                                         int argc, JSValueConst* argv) {
+    JSValue result = js_fs_writeFileSync(ctx, this_val, argc, argv);
+    return wrapInPromise(ctx, result);
+}
+
+// fs.promises.readdir
+static JSValue js_fs_promises_readdir(JSContext* ctx,
+                                       JSValueConst this_val,
+                                       int argc, JSValueConst* argv) {
+    JSValue result = js_fs_readdirSync(ctx, this_val, argc, argv);
+    return wrapInPromise(ctx, result);
+}
+
+// fs.promises.stat
+static JSValue js_fs_promises_stat(JSContext* ctx,
+                                    JSValueConst this_val,
+                                    int argc, JSValueConst* argv) {
+    JSValue result = js_fs_statSync(ctx, this_val, argc, argv);
+    return wrapInPromise(ctx, result);
+}
+
+// fs.promises.unlink
+static JSValue js_fs_promises_unlink(JSContext* ctx,
+                                      JSValueConst this_val,
+                                      int argc, JSValueConst* argv) {
+    JSValue result = js_fs_unlinkSync(ctx, this_val, argc, argv);
+    return wrapInPromise(ctx, result);
+}
+
+// fs.promises.mkdir
+static JSValue js_fs_promises_mkdir(JSContext* ctx,
+                                     JSValueConst this_val,
+                                     int argc, JSValueConst* argv) {
+    JSValue result = js_fs_mkdirSync(ctx, this_val, argc, argv);
+    return wrapInPromise(ctx, result);
+}
+
+// fs.promises.rmdir
+static JSValue js_fs_promises_rmdir(JSContext* ctx,
+                                     JSValueConst this_val,
+                                     int argc, JSValueConst* argv) {
+    JSValue result = js_fs_rmdirSync(ctx, this_val, argc, argv);
+    return wrapInPromise(ctx, result);
+}
+
+// fs.promises.appendFile
+static JSValue js_fs_promises_appendFile(JSContext* ctx,
+                                          JSValueConst this_val,
+                                          int argc, JSValueConst* argv) {
+    JSValue result = js_fs_appendFileSync(ctx, this_val, argc, argv);
+    return wrapInPromise(ctx, result);
+}
+
+// fs.promises.access (존재 여부 확인)
+static JSValue js_fs_promises_access(JSContext* ctx,
+                                      JSValueConst this_val,
+                                      int argc, JSValueConst* argv) {
+    if (argc < 1) {
+        JSValue err = JS_ThrowTypeError(ctx, "path is required");
+        return wrapInPromise(ctx, err);
+    }
+
+    const char* path = JS_ToCString(ctx, argv[0]);
+    if (!path) {
+        return wrapInPromise(ctx, JS_EXCEPTION);
+    }
+
+    struct stat st;
+    int exists = (stat(path, &st) == 0);
+    JS_FreeCString(ctx, path);
+
+    if (!exists) {
+        JSValue err = JS_ThrowTypeError(ctx, "ENOENT: no such file or directory");
+        return wrapInPromise(ctx, err);
+    }
+
+    return wrapInPromise(ctx, JS_UNDEFINED);
+}
+
+// fs.promises 객체 생성
+static JSValue createFsPromises(JSContext* ctx) {
+    JSValue promises = JS_NewObject(ctx);
+
+    JS_SetPropertyStr(ctx, promises, "readFile",
+        JS_NewCFunction(ctx, js_fs_promises_readFile, "readFile", 2));
+    JS_SetPropertyStr(ctx, promises, "writeFile",
+        JS_NewCFunction(ctx, js_fs_promises_writeFile, "writeFile", 3));
+    JS_SetPropertyStr(ctx, promises, "readdir",
+        JS_NewCFunction(ctx, js_fs_promises_readdir, "readdir", 1));
+    JS_SetPropertyStr(ctx, promises, "stat",
+        JS_NewCFunction(ctx, js_fs_promises_stat, "stat", 1));
+    JS_SetPropertyStr(ctx, promises, "unlink",
+        JS_NewCFunction(ctx, js_fs_promises_unlink, "unlink", 1));
+    JS_SetPropertyStr(ctx, promises, "mkdir",
+        JS_NewCFunction(ctx, js_fs_promises_mkdir, "mkdir", 1));
+    JS_SetPropertyStr(ctx, promises, "rmdir",
+        JS_NewCFunction(ctx, js_fs_promises_rmdir, "rmdir", 1));
+    JS_SetPropertyStr(ctx, promises, "appendFile",
+        JS_NewCFunction(ctx, js_fs_promises_appendFile, "appendFile", 2));
+    JS_SetPropertyStr(ctx, promises, "access",
+        JS_NewCFunction(ctx, js_fs_promises_access, "access", 1));
+
+    return promises;
+}
+
 // fs 모듈 생성
 JSValue createFsModule(JSContext* ctx) {
     JSValue fs = JS_NewObject(ctx);
 
+    // 동기 API
     JS_SetPropertyStr(ctx, fs, "readFileSync",
         JS_NewCFunction(ctx, js_fs_readFileSync, "readFileSync", 2));
     JS_SetPropertyStr(ctx, fs, "writeFileSync",
@@ -344,6 +487,9 @@ JSValue createFsModule(JSContext* ctx) {
         JS_NewCFunction(ctx, js_fs_rmdirSync, "rmdirSync", 1));
     JS_SetPropertyStr(ctx, fs, "appendFileSync",
         JS_NewCFunction(ctx, js_fs_appendFileSync, "appendFileSync", 2));
+
+    // Promise API (fs.promises)
+    JS_SetPropertyStr(ctx, fs, "promises", createFsPromises(ctx));
 
     return fs;
 }
