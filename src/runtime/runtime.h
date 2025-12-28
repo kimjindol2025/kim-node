@@ -10,6 +10,7 @@ extern "C" {
 }
 
 #include <string>
+#include <unordered_map>
 
 namespace KimNode {
 
@@ -33,10 +34,22 @@ public:
     JSContext* getContext() { return ctx_; }
     JSRuntime* getRuntime() { return rt_; }
 
+    // 전역 인스턴스 (require에서 사용)
+    static Runtime* getInstance() { return instance_; }
+
+    // 모듈 로드
+    JSValue loadModule(const char* name);
+
 private:
     JSRuntime* rt_;
     JSContext* ctx_;
     bool initialized_;
+    std::string baseDir_;  // 실행 파일의 기준 디렉토리
+
+    // 모듈 캐시
+    std::unordered_map<std::string, JSValue> moduleCache_;
+
+    static Runtime* instance_;
 
     // 파일 읽기
     char* readFile(const char* filename, size_t* out_len);
@@ -46,10 +59,18 @@ private:
 
     // 모듈 등록
     void registerModules();
+    void registerRequire();
+
+    // 내장 모듈 생성
+    JSValue getBuiltinModule(const char* name);
 };
 
 // 전역 모듈 등록 함수
 void registerConsole(JSContext* ctx);
+
+// 모듈 생성 함수 (외부에서 호출)
+JSValue createFsModule(JSContext* ctx);
+JSValue createPathModule(JSContext* ctx);
 
 } // namespace KimNode
 

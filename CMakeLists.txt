@@ -42,6 +42,8 @@ add_executable(kim-node
     src/main.cpp
     src/runtime/runtime.cpp
     src/modules/module_console.cpp
+    src/modules/module_fs.cpp
+    src/modules/module_path.cpp
 )
 
 target_include_directories(kim-node PRIVATE
