@@ -101,17 +101,15 @@ void Runtime::printException() {
     }
 
     // 스택 트레이스
-    if (JS_IsError(ctx_, exception)) {
-        JSValue stack = JS_GetPropertyStr(ctx_, exception, "stack");
-        if (!JS_IsUndefined(stack)) {
-            const char* stack_str = JS_ToCString(ctx_, stack);
-            if (stack_str) {
-                fprintf(stderr, "%s\n", stack_str);
-                JS_FreeCString(ctx_, stack_str);
-            }
+    JSValue stack = JS_GetPropertyStr(ctx_, exception, "stack");
+    if (!JS_IsUndefined(stack)) {
+        const char* stack_str = JS_ToCString(ctx_, stack);
+        if (stack_str) {
+            fprintf(stderr, "%s\n", stack_str);
+            JS_FreeCString(ctx_, stack_str);
         }
-        JS_FreeValue(ctx_, stack);
     }
+    JS_FreeValue(ctx_, stack);
 
     JS_FreeValue(ctx_, exception);
 }
