@@ -41,9 +41,12 @@ target_compile_options(quickjs PRIVATE -Wno-unused-parameter -Wno-sign-compare)
 add_executable(kim-node
     src/main.cpp
     src/runtime/runtime.cpp
+    src/event/loop.cpp
     src/modules/module_console.cpp
     src/modules/module_fs.cpp
     src/modules/module_path.cpp
+    src/modules/module_timers.cpp
+    src/modules/module_process.cpp
 )
 
 target_include_directories(kim-node PRIVATE

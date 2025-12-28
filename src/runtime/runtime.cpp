@@ -3,6 +3,7 @@
  * QuickJS 기반 JavaScript 런타임
  */
 #include "runtime.h"
+#include "event/loop.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -13,6 +14,13 @@ namespace KimNode {
 
 // 전역 인스턴스
 Runtime* Runtime::instance_ = nullptr;
+
+// 전역 이벤트 루프 (타이머 모듈에서 사용)
+EventLoop* g_eventLoop = nullptr;
+
+// 전역 argv (process 모듈에서 사용)
+int g_argc = 0;
+char** g_argv = nullptr;
 
 // require() 함수 구현
 static JSValue js_require(JSContext* ctx,
@@ -79,6 +87,10 @@ bool Runtime::init() {
         baseDir_ = cwd;
     }
 
+    // 이벤트 루프 생성
+    eventLoop_ = std::make_unique<EventLoop>(ctx_);
+    g_eventLoop = eventLoop_.get();
+
     // 모듈 등록
     registerModules();
     registerRequire();
@@ -88,6 +100,12 @@ bool Runtime::init() {
 }
 
 void Runtime::cleanup() {
+    // 이벤트 루프 정리
+    if (eventLoop_) {
+        eventLoop_.reset();
+        g_eventLoop = nullptr;
+    }
+
     // 모듈 캐시 정리
     for (auto& pair : moduleCache_) {
         JS_FreeValue(ctx_, pair.second);
@@ -113,6 +131,12 @@ void Runtime::cleanup() {
 void Runtime::registerModules() {
     // console 등록
     registerConsole(ctx_);
+
+    // 타이머 등록 (setTimeout, setInterval 등)
+    registerTimers(ctx_);
+
+    // process 등록
+    registerProcess(ctx_);
 }
 
 void Runtime::registerRequire() {
@@ -138,7 +162,9 @@ JSValue Runtime::getBuiltinModule(const char* name) {
     if (strcmp(name, "path") == 0) {
         return createPathModule(ctx_);
     }
-    // TODO: 더 많은 내장 모듈 추가
+    if (strcmp(name, "process") == 0) {
+        return createProcessModule(ctx_);
+    }
 
     return JS_UNDEFINED;
 }
@@ -370,8 +396,9 @@ int Runtime::executeFile(const char* filename) {
 }
 
 void Runtime::runEventLoop() {
-    // TODO: Week 3에서 epoll 기반 이벤트 루프 구현
-    // 현재는 동기 실행만 지원
+    if (eventLoop_) {
+        eventLoop_->run();
+    }
 }
 
 } // namespace KimNode

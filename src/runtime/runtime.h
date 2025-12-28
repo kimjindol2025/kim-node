@@ -11,8 +11,12 @@ extern "C" {
 
 #include <string>
 #include <unordered_map>
+#include <memory>
 
 namespace KimNode {
+
+// Forward declaration
+class EventLoop;
 
 class Runtime {
 public:
@@ -27,8 +31,9 @@ public:
     int executeFile(const char* filename);
     int executeCode(const char* code, const char* filename = "<eval>");
 
-    // 이벤트 루프 (향후 구현)
+    // 이벤트 루프
     void runEventLoop();
+    EventLoop* getEventLoop() { return eventLoop_.get(); }
 
     // 접근자
     JSContext* getContext() { return ctx_; }
@@ -44,7 +49,10 @@ private:
     JSRuntime* rt_;
     JSContext* ctx_;
     bool initialized_;
-    std::string baseDir_;  // 실행 파일의 기준 디렉토리
+    std::string baseDir_;
+
+    // 이벤트 루프
+    std::unique_ptr<EventLoop> eventLoop_;
 
     // 모듈 캐시
     std::unordered_map<std::string, JSValue> moduleCache_;
@@ -67,10 +75,13 @@ private:
 
 // 전역 모듈 등록 함수
 void registerConsole(JSContext* ctx);
+void registerTimers(JSContext* ctx);
+void registerProcess(JSContext* ctx);
 
-// 모듈 생성 함수 (외부에서 호출)
+// 모듈 생성 함수
 JSValue createFsModule(JSContext* ctx);
 JSValue createPathModule(JSContext* ctx);
+JSValue createProcessModule(JSContext* ctx);
 
 } // namespace KimNode
 

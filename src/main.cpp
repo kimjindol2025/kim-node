@@ -8,8 +8,14 @@
 #include <cstdio>
 #include <cstring>
 
+// 전역 argv (process.argv에서 사용)
+namespace KimNode {
+    extern int g_argc;
+    extern char** g_argv;
+}
+
 static void printVersion() {
-    printf("kim-node v0.1.0 (QuickJS)\n");
+    printf("kim-node v0.2.0 (QuickJS)\n");
     printf("https://gogs.ai-empire.kr/kim/kim-node\n");
 }
 
@@ -26,6 +32,10 @@ static void printUsage(const char* prog) {
 }
 
 int main(int argc, char* argv[]) {
+    // 전역 argv 설정
+    KimNode::g_argc = argc;
+    KimNode::g_argv = argv;
+
     if (argc < 2) {
         printUsage(argv[0]);
         return 1;
@@ -75,7 +85,7 @@ int main(int argc, char* argv[]) {
         result = 1;
     }
 
-    // 이벤트 루프 (향후)
+    // 이벤트 루프 실행
     runtime.runEventLoop();
 
     // 정리
