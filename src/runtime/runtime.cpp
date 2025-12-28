@@ -99,7 +99,13 @@ bool Runtime::init() {
     return true;
 }
 
+// HTTP 서버 정리 함수 (module_http.cpp)
+void cleanupHttpServers();
+
 void Runtime::cleanup() {
+    // HTTP 서버 정리 (콜백 JS 값 해제)
+    cleanupHttpServers();
+
     // 이벤트 루프 정리
     if (eventLoop_) {
         eventLoop_.reset();
@@ -204,9 +210,10 @@ JSValue Runtime::getBuiltinModule(const char* name) {
     if (strcmp(name, "worker_threads") == 0) {
         return createWorkerThreadsModule(ctx_);
     }
+    // sqlite 모듈 비활성화 (sqlite3-dev 필요)
     if (strcmp(name, "better-sqlite3") == 0 || strcmp(name, "sqlite3") == 0 || strcmp(name, "sqlite") == 0) {
         return createSqliteModule(ctx_);
-    }
+        }
     if (strcmp(name, "cluster") == 0) {
         return createClusterModule(ctx_);
     }

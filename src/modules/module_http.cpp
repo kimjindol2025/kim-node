@@ -329,10 +329,29 @@ static JSValue js_http_server_close(JSContext* ctx,
     JS_ToInt32(ctx, &fd, fdVal);
     JS_FreeValue(ctx, fdVal);
 
+    // 콜백 정리
+    auto it = g_httpServers.find(fd);
+    if (it != g_httpServers.end()) {
+        if (!JS_IsUndefined(it->second.requestCallback)) {
+            JS_FreeValue(it->second.ctx, it->second.requestCallback);
+        }
+        g_httpServers.erase(it);
+    }
+
     close(fd);
-    g_httpServers.erase(fd);
 
     return JS_UNDEFINED;
+}
+
+// HTTP 서버 정리 (종료 시 호출)
+void cleanupHttpServers() {
+    for (auto& pair : g_httpServers) {
+        if (!JS_IsUndefined(pair.second.requestCallback)) {
+            JS_FreeValue(pair.second.ctx, pair.second.requestCallback);
+        }
+        close(pair.second.fd);
+    }
+    g_httpServers.clear();
 }
 
 // http.createServer(requestListener)

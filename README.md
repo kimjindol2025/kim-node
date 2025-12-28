@@ -136,30 +136,34 @@ kim-node/
     └── test_http.js
 ```
 
-## 개발 진행 상황
+## 지원 모듈 (21개)
 
-### Week 1: 기본 실행
-- [x] QuickJS 통합
-- [x] main.cpp - JS 파일 실행
-- [x] console.log 구현
-- [ ] 기본 테스트
+| 모듈 | 설명 | 상태 |
+|------|------|------|
+| `console` | 콘솔 출력 | ✅ 완료 |
+| `fs` | 파일시스템 | ✅ 완료 |
+| `path` | 경로 처리 | ✅ 완료 |
+| `os` | 시스템 정보 | ✅ 완료 |
+| `http` | HTTP 서버/클라이언트 | ✅ 완료 |
+| `net` | TCP 소켓 | ✅ 완료 |
+| `buffer` | 바이너리 데이터 | ✅ 완료 |
+| `events` | EventEmitter | ✅ 완료 |
+| `stream` | 스트림 | ✅ 완료 |
+| `crypto` | 암호화 (SHA/MD5/AES) | ✅ 완료 |
+| `child_process` | exec/spawn | ✅ 완료 |
+| `url` | URL 파싱 | ✅ 완료 |
+| `querystring` | 쿼리 파싱 | ✅ 완료 |
+| `util` | 유틸리티 | ✅ 완료 |
+| `assert` | 테스트 단언 | ✅ 완료 |
+| `worker_threads` | 멀티스레드 | ✅ 완료 |
+| `cluster` | 클러스터 | ✅ 완료 |
+| `zlib` | 압축 (gzip/deflate) | ✅ 완료 |
+| `vm` | 스크립트 격리 | ✅ 완료 |
+| `dns` | DNS 조회 | ✅ 완료 |
+| `better-sqlite3` | SQLite DB | ✅ 완료 |
 
-### Week 2: 파일시스템
-- [ ] fs.readFileSync
-- [ ] fs.writeFileSync
-- [ ] fs.existsSync
-- [ ] fs.readdirSync
-
-### Week 3: 이벤트 루프
-- [ ] epoll 기반 이벤트 루프
-- [ ] setTimeout / setInterval
-- [ ] 비동기 fs (fs.readFile)
-- [ ] Promise 지원
-
-### Week 4: 네트워크
-- [ ] net.createServer (TCP)
-- [ ] http.createServer
-- [ ] http.get / http.request
+📖 **상세 API**: [API.md](./API.md)
+📝 **예제 코드**: [EXAMPLES.md](./EXAMPLES.md)
 
 ## 성능 목표
 
