@@ -97,6 +97,9 @@ JSValue createAssertModule(JSContext* ctx);
 JSValue createWorkerThreadsModule(JSContext* ctx);
 JSValue createSqliteModule(JSContext* ctx);
 JSValue createClusterModule(JSContext* ctx);
+JSValue createZlibModule(JSContext* ctx);
+JSValue createVmModule(JSContext* ctx);
+JSValue createDnsModule(JSContext* ctx);
 
 // 네트워크 폴링 함수
 void pollNetServers();

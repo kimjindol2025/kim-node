@@ -63,16 +63,21 @@ add_executable(kim-node
     src/modules/module_worker_threads.cpp
     src/modules/module_sqlite.cpp
     src/modules/module_cluster.cpp
+    src/modules/module_zlib.cpp
+    src/modules/module_vm.cpp
+    src/modules/module_dns.cpp
 )
 
-# Find SQLite3
+# Find SQLite3 and zlib
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SQLITE3 REQUIRED sqlite3)
+pkg_check_modules(ZLIB REQUIRED zlib)
 
 target_include_directories(kim-node PRIVATE
     ${CMAKE_SOURCE_DIR}/src
     ${QUICKJS_DIR}
     ${SQLITE3_INCLUDE_DIRS}
+    ${ZLIB_INCLUDE_DIRS}
 )
 
 target_link_libraries(kim-node
@@ -81,6 +86,7 @@ target_link_libraries(kim-node
     pthread
     dl
     ${SQLITE3_LIBRARIES}
+    ${ZLIB_LIBRARIES}
 )
 
 # Install

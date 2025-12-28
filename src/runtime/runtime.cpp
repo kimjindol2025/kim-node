@@ -210,6 +210,15 @@ JSValue Runtime::getBuiltinModule(const char* name) {
     if (strcmp(name, "cluster") == 0) {
         return createClusterModule(ctx_);
     }
+    if (strcmp(name, "zlib") == 0) {
+        return createZlibModule(ctx_);
+    }
+    if (strcmp(name, "vm") == 0) {
+        return createVmModule(ctx_);
+    }
+    if (strcmp(name, "dns") == 0) {
+        return createDnsModule(ctx_);
+    }
 
     return JS_UNDEFINED;
 }
