@@ -34,32 +34,44 @@ static std::vector<pid_t> g_workerPids;
 static std::map<pid_t, int> g_pidToWorkerId;
 static int g_nextWorkerId = 1;
 
-// 환경변수로 워커 여부 확인
-static void initClusterState() {
-    static bool initialized = false;
-    if (initialized) return;
-    initialized = true;
-
-    g_masterPid = getpid();
-
-    const char* workerIdEnv = getenv("KIM_NODE_WORKER_ID");
-    if (workerIdEnv) {
-        g_isMaster = false;
-        g_workerId = atoi(workerIdEnv);
-    }
-}
-
-// ============================================================================
-// 워커 관리
-// ============================================================================
-
+// 워커 정보 (전방 선언 필요)
 struct WorkerInfo {
     pid_t pid;
     int id;
     bool connected;
 };
-
 static std::vector<WorkerInfo> g_workers;
+
+// 현재 프로세스 상태 확인 (매번 체크)
+static void checkClusterState() {
+    // 환경변수로 워커 여부 확인 (fork 후 자식에서도 정확히 동작)
+    const char* workerIdEnv = getenv("KIM_NODE_WORKER_ID");
+    if (workerIdEnv) {
+        g_isMaster = false;
+        g_workerId = atoi(workerIdEnv);
+    }
+
+    if (g_masterPid == 0) {
+        g_masterPid = getpid();
+    }
+}
+
+// 초기화 (한 번만)
+static void initClusterState() {
+    static bool initialized = false;
+    if (initialized) return;
+    initialized = true;
+    checkClusterState();
+}
+
+// 자식 프로세스에서 상태 리셋
+static void resetClusterStateForChild() {
+    g_isMaster = false;
+    g_workers.clear();
+    g_workerPids.clear();
+    g_pidToWorkerId.clear();
+    g_nextWorkerId = 1;
+}
 
 // ============================================================================
 // cluster.fork()
@@ -88,12 +100,11 @@ static JSValue js_cluster_fork(JSContext* ctx,
     if (pid == 0) {
         // 자식 프로세스 (워커)
         setenv("KIM_NODE_WORKER_ID", workerIdStr, 1);
-        g_isMaster = false;
+
+        // 상태 리셋 및 갱신
+        resetClusterStateForChild();
         g_workerId = newWorkerId;
 
-        // 현재 스크립트 다시 실행
-        // execv를 사용하면 현재 프로세스가 교체됨
-        // 여기서는 간단히 반환하고 JS에서 처리하도록 함
         return JS_UNDEFINED;
     }
 
@@ -127,29 +138,41 @@ static JSValue js_cluster_fork(JSContext* ctx,
 }
 
 // ============================================================================
-// cluster.isMaster / cluster.isWorker
+// cluster.isMaster / cluster.isWorker (getter 함수)
 // ============================================================================
 
-static JSValue js_cluster_isMaster(JSContext* ctx) {
-    initClusterState();
+// getter로 호출될 때 현재 상태 반환
+static JSValue js_cluster_get_isMaster(JSContext* ctx,
+                                        JSValueConst this_val,
+                                        int argc, JSValueConst* argv) {
+    (void)this_val; (void)argc; (void)argv;
+    checkClusterState();  // 매번 상태 확인
     return JS_NewBool(ctx, g_isMaster);
 }
 
-static JSValue js_cluster_isWorker(JSContext* ctx) {
-    initClusterState();
+static JSValue js_cluster_get_isWorker(JSContext* ctx,
+                                        JSValueConst this_val,
+                                        int argc, JSValueConst* argv) {
+    (void)this_val; (void)argc; (void)argv;
+    checkClusterState();  // 매번 상태 확인
     return JS_NewBool(ctx, !g_isMaster);
 }
 
-static JSValue js_cluster_isPrimary(JSContext* ctx) {
-    return js_cluster_isMaster(ctx);
+static JSValue js_cluster_get_isPrimary(JSContext* ctx,
+                                         JSValueConst this_val,
+                                         int argc, JSValueConst* argv) {
+    return js_cluster_get_isMaster(ctx, this_val, argc, argv);
 }
 
 // ============================================================================
-// cluster.worker (워커에서만)
+// cluster.worker (워커에서만) - getter
 // ============================================================================
 
-static JSValue js_cluster_getWorker(JSContext* ctx) {
-    initClusterState();
+static JSValue js_cluster_get_worker(JSContext* ctx,
+                                      JSValueConst this_val,
+                                      int argc, JSValueConst* argv) {
+    (void)this_val; (void)argc; (void)argv;
+    checkClusterState();
 
     if (g_isMaster) {
         return JS_UNDEFINED;
@@ -163,11 +186,14 @@ static JSValue js_cluster_getWorker(JSContext* ctx) {
 }
 
 // ============================================================================
-// cluster.workers (마스터에서만)
+// cluster.workers (마스터에서만) - getter
 // ============================================================================
 
-static JSValue js_cluster_getWorkers(JSContext* ctx) {
-    initClusterState();
+static JSValue js_cluster_get_workers(JSContext* ctx,
+                                       JSValueConst this_val,
+                                       int argc, JSValueConst* argv) {
+    (void)this_val; (void)argc; (void)argv;
+    checkClusterState();
 
     if (!g_isMaster) {
         return JS_NewObject(ctx);
@@ -260,19 +286,28 @@ static JSValue js_cluster_setupSignals(JSContext* ctx,
 // 모듈 생성
 // ============================================================================
 
+// getter를 정의하기 위한 헬퍼
+static void defineGetter(JSContext* ctx, JSValue obj, const char* name,
+                          JSCFunction* getter) {
+    JSAtom atom = JS_NewAtom(ctx, name);
+    JSValue getterFunc = JS_NewCFunction2(ctx, getter, name, 0,
+                                           JS_CFUNC_getter, 0);
+    JS_DefinePropertyGetSet(ctx, obj, atom, getterFunc, JS_UNDEFINED,
+                            JS_PROP_HAS_GET | JS_PROP_ENUMERABLE);
+    JS_FreeAtom(ctx, atom);
+}
+
 JSValue createClusterModule(JSContext* ctx) {
     initClusterState();
 
     JSValue cluster = JS_NewObject(ctx);
 
-    // 속성
-    JS_SetPropertyStr(ctx, cluster, "isMaster", js_cluster_isMaster(ctx));
-    JS_SetPropertyStr(ctx, cluster, "isWorker", js_cluster_isWorker(ctx));
-    JS_SetPropertyStr(ctx, cluster, "isPrimary", js_cluster_isPrimary(ctx));
-
-    // 워커 정보 (동적)
-    JS_SetPropertyStr(ctx, cluster, "worker", js_cluster_getWorker(ctx));
-    JS_SetPropertyStr(ctx, cluster, "workers", js_cluster_getWorkers(ctx));
+    // getter 속성 (매번 현재 상태 반환)
+    defineGetter(ctx, cluster, "isMaster", js_cluster_get_isMaster);
+    defineGetter(ctx, cluster, "isWorker", js_cluster_get_isWorker);
+    defineGetter(ctx, cluster, "isPrimary", js_cluster_get_isPrimary);
+    defineGetter(ctx, cluster, "worker", js_cluster_get_worker);
+    defineGetter(ctx, cluster, "workers", js_cluster_get_workers);
 
     // 메서드
     JS_SetPropertyStr(ctx, cluster, "fork",
