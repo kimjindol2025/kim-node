@@ -42,31 +42,42 @@ struct WorkerInfo {
 };
 static std::vector<WorkerInfo> g_workers;
 
-// 현재 프로세스 상태 확인 (매번 체크)
+// 상태 확인 완료 플래그 (getenv 반복 호출 방지)
+static bool g_stateChecked = false;
+
+// 현재 프로세스 상태 확인 (캐싱됨)
 static void checkClusterState() {
-    // 환경변수로 워커 여부 확인 (fork 후 자식에서도 정확히 동작)
+    if (g_stateChecked) return;  // 이미 확인됨 - 즉시 반환
+
     const char* workerIdEnv = getenv("KIM_NODE_WORKER_ID");
     if (workerIdEnv) {
         g_isMaster = false;
         g_workerId = atoi(workerIdEnv);
+    } else {
+        g_isMaster = true;
     }
-
-    if (g_masterPid == 0) {
-        g_masterPid = getpid();
-    }
+    g_stateChecked = true;
 }
 
-// 초기화 (한 번만)
+// 초기화 (프로세스 시작 시 한 번)
 static void initClusterState() {
     static bool initialized = false;
     if (initialized) return;
     initialized = true;
+
+    // 마스터 PID를 초기화 시점에 고정
+    g_masterPid = getpid();
     checkClusterState();
 }
 
-// 자식 프로세스에서 상태 리셋
-static void resetClusterStateForChild() {
+// 자식 프로세스에서 상태 리셋 (fork 직후)
+static void resetClusterStateForChild(int newWorkerId) {
+    // 상태 직접 설정 (getenv 불필요)
     g_isMaster = false;
+    g_workerId = newWorkerId;
+    g_stateChecked = true;  // 상태 확인 완료로 표시
+
+    // 마스터 전용 자원 정리
     g_workers.clear();
     g_workerPids.clear();
     g_pidToWorkerId.clear();
@@ -101,9 +112,8 @@ static JSValue js_cluster_fork(JSContext* ctx,
         // 자식 프로세스 (워커)
         setenv("KIM_NODE_WORKER_ID", workerIdStr, 1);
 
-        // 상태 리셋 및 갱신
-        resetClusterStateForChild();
-        g_workerId = newWorkerId;
+        // 상태 리셋 (getenv 없이 직접 설정)
+        resetClusterStateForChild(newWorkerId);
 
         return JS_UNDEFINED;
     }
