@@ -5,6 +5,7 @@
  * https://gogs.ai-empire.kr/kim/kim-node
  */
 #include "runtime/runtime.h"
+#include "repl/repl.h"
 #include <cstdio>
 #include <cstring>
 
@@ -20,13 +21,15 @@ static void printVersion() {
 }
 
 static void printUsage(const char* prog) {
-    printf("Usage: %s [options] <script.js> [args...]\n\n", prog);
+    printf("Usage: %s [options] [script.js] [args...]\n\n", prog);
     printf("Options:\n");
     printf("  -v, --version    Print version\n");
     printf("  -h, --help       Print this help\n");
     printf("  -e <code>        Evaluate code\n");
+    printf("  -i, --interactive  Force REPL mode\n");
     printf("\n");
     printf("Examples:\n");
+    printf("  %s                   Start REPL (interactive mode)\n", prog);
     printf("  %s hello.js          Run JavaScript file\n", prog);
     printf("  %s -e \"console.log('hi')\"  Evaluate code\n", prog);
 }
@@ -36,14 +39,10 @@ int main(int argc, char* argv[]) {
     KimNode::g_argc = argc;
     KimNode::g_argv = argv;
 
-    if (argc < 2) {
-        printUsage(argv[0]);
-        return 1;
-    }
-
     // 옵션 파싱
     const char* script = nullptr;
     const char* eval_code = nullptr;
+    bool interactive = false;
 
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-v") == 0 || strcmp(argv[i], "--version") == 0) {
@@ -54,7 +53,9 @@ int main(int argc, char* argv[]) {
             printUsage(argv[0]);
             return 0;
         }
-        if (strcmp(argv[i], "-e") == 0) {
+        if (strcmp(argv[i], "-i") == 0 || strcmp(argv[i], "--interactive") == 0) {
+            interactive = true;
+        } else if (strcmp(argv[i], "-e") == 0) {
             if (i + 1 >= argc) {
                 fprintf(stderr, "Error: -e requires code argument\n");
                 return 1;
@@ -78,15 +79,17 @@ int main(int argc, char* argv[]) {
     // 실행
     if (eval_code) {
         result = runtime.executeCode(eval_code, "<cmdline>");
-    } else if (script) {
+        // 이벤트 루프 실행
+        runtime.runEventLoop();
+    } else if (script && !interactive) {
         result = runtime.executeFile(script);
+        // 이벤트 루프 실행
+        runtime.runEventLoop();
     } else {
-        printUsage(argv[0]);
-        result = 1;
+        // REPL 모드 (인자가 없거나 -i 옵션)
+        KimNode::Repl repl(&runtime);
+        repl.run();
     }
-
-    // 이벤트 루프 실행
-    runtime.runEventLoop();
 
     // 정리
     runtime.cleanup();

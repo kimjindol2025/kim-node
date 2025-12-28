@@ -42,6 +42,7 @@ add_executable(kim-node
     src/main.cpp
     src/runtime/runtime.cpp
     src/event/loop.cpp
+    src/repl/repl.cpp
     src/modules/module_console.cpp
     src/modules/module_fs.cpp
     src/modules/module_path.cpp
@@ -55,6 +56,10 @@ add_executable(kim-node
     src/modules/module_child_process.cpp
     src/modules/module_os.cpp
     src/modules/module_crypto.cpp
+    src/modules/module_url.cpp
+    src/modules/module_querystring.cpp
+    src/modules/module_util.cpp
+    src/modules/module_assert.cpp
 )
 
 target_include_directories(kim-node PRIVATE

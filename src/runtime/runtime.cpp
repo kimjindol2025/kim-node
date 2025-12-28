@@ -189,6 +189,18 @@ JSValue Runtime::getBuiltinModule(const char* name) {
     if (strcmp(name, "crypto") == 0) {
         return createCryptoModule(ctx_);
     }
+    if (strcmp(name, "url") == 0) {
+        return createUrlModule(ctx_);
+    }
+    if (strcmp(name, "querystring") == 0) {
+        return createQuerystringModule(ctx_);
+    }
+    if (strcmp(name, "util") == 0) {
+        return createUtilModule(ctx_);
+    }
+    if (strcmp(name, "assert") == 0) {
+        return createAssertModule(ctx_);
+    }
 
     return JS_UNDEFINED;
 }

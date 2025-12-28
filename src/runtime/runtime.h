@@ -90,6 +90,10 @@ JSValue createStreamModule(JSContext* ctx);
 JSValue createChildProcessModule(JSContext* ctx);
 JSValue createOsModule(JSContext* ctx);
 JSValue createCryptoModule(JSContext* ctx);
+JSValue createUrlModule(JSContext* ctx);
+JSValue createQuerystringModule(JSContext* ctx);
+JSValue createUtilModule(JSContext* ctx);
+JSValue createAssertModule(JSContext* ctx);
 
 // 네트워크 폴링 함수
 void pollNetServers();
