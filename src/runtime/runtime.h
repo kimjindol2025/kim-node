@@ -82,6 +82,19 @@ void registerProcess(JSContext* ctx);
 JSValue createFsModule(JSContext* ctx);
 JSValue createPathModule(JSContext* ctx);
 JSValue createProcessModule(JSContext* ctx);
+JSValue createNetModule(JSContext* ctx);
+JSValue createHttpModule(JSContext* ctx);
+JSValue createEventsModule(JSContext* ctx);
+JSValue createBufferModule(JSContext* ctx);
+JSValue createStreamModule(JSContext* ctx);
+JSValue createChildProcessModule(JSContext* ctx);
+JSValue createOsModule(JSContext* ctx);
+JSValue createCryptoModule(JSContext* ctx);
+
+// 네트워크 폴링 함수
+void pollNetServers();
+void pollNetSockets();
+void pollHttpServers();
 
 } // namespace KimNode
 

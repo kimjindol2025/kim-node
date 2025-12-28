@@ -47,6 +47,14 @@ add_executable(kim-node
     src/modules/module_path.cpp
     src/modules/module_timers.cpp
     src/modules/module_process.cpp
+    src/modules/module_net.cpp
+    src/modules/module_http.cpp
+    src/modules/module_events.cpp
+    src/modules/module_buffer.cpp
+    src/modules/module_stream.cpp
+    src/modules/module_child_process.cpp
+    src/modules/module_os.cpp
+    src/modules/module_crypto.cpp
 )
 
 target_include_directories(kim-node PRIVATE

@@ -165,6 +165,30 @@ JSValue Runtime::getBuiltinModule(const char* name) {
     if (strcmp(name, "process") == 0) {
         return createProcessModule(ctx_);
     }
+    if (strcmp(name, "net") == 0) {
+        return createNetModule(ctx_);
+    }
+    if (strcmp(name, "http") == 0) {
+        return createHttpModule(ctx_);
+    }
+    if (strcmp(name, "events") == 0) {
+        return createEventsModule(ctx_);
+    }
+    if (strcmp(name, "buffer") == 0) {
+        return createBufferModule(ctx_);
+    }
+    if (strcmp(name, "stream") == 0) {
+        return createStreamModule(ctx_);
+    }
+    if (strcmp(name, "child_process") == 0) {
+        return createChildProcessModule(ctx_);
+    }
+    if (strcmp(name, "os") == 0) {
+        return createOsModule(ctx_);
+    }
+    if (strcmp(name, "crypto") == 0) {
+        return createCryptoModule(ctx_);
+    }
 
     return JS_UNDEFINED;
 }

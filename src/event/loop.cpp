@@ -9,6 +9,11 @@
 
 namespace KimNode {
 
+// 네트워크 폴링 함수 (module_net.cpp, module_http.cpp에서 정의)
+void pollNetServers();
+void pollNetSockets();
+void pollHttpServers();
+
 EventLoop::EventLoop(JSContext* ctx)
     : ctx_(ctx), nextTimerId_(1), running_(false) {
 }
@@ -204,7 +209,12 @@ void EventLoop::run() {
         // 4. 타이머 처리
         processTimers();
 
-        // 5. 다음 타이머까지 대기
+        // 5. 네트워크 I/O 폴링
+        pollNetServers();
+        pollNetSockets();
+        pollHttpServers();
+
+        // 6. 다음 타이머까지 대기
         if (!timers_.empty()) {
             auto now = std::chrono::steady_clock::now();
             auto nextDeadline = timers_.top().deadline;
@@ -214,12 +224,15 @@ void EventLoop::run() {
                     nextDeadline - now
                 );
 
-                // 최대 100ms 대기 (반응성 유지)
-                auto sleepTime = std::min(waitTime.count(), (int64_t)100);
+                // 최대 10ms 대기 (네트워크 반응성 향상)
+                auto sleepTime = std::min(waitTime.count(), (int64_t)10);
                 if (sleepTime > 0) {
                     std::this_thread::sleep_for(std::chrono::milliseconds(sleepTime));
                 }
             }
+        } else {
+            // 타이머 없어도 네트워크를 위해 짧게 대기
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     }
 }
