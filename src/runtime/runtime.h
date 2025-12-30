@@ -105,6 +105,7 @@ JSValue createDnsModule(JSContext* ctx);
 void pollNetServers();
 void pollNetSockets();
 void pollHttpServers();
+bool hasActiveHttpServers();
 
 } // namespace KimNode
 

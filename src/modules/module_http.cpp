@@ -344,6 +344,11 @@ static JSValue js_http_server_close(JSContext* ctx,
 }
 
 // HTTP 서버 정리 (종료 시 호출)
+// HTTP 서버 활성화 여부 확인 (event loop에서 사용)
+bool hasActiveHttpServers() {
+    return !g_httpServers.empty();
+}
+
 void cleanupHttpServers() {
     for (auto& pair : g_httpServers) {
         if (!JS_IsUndefined(pair.second.requestCallback)) {
@@ -756,3 +761,4 @@ JSValue createHttpModule(JSContext* ctx) {
 }
 
 } // namespace KimNode
+

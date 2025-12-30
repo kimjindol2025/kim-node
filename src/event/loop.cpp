@@ -13,6 +13,8 @@ namespace KimNode {
 void pollNetServers();
 void pollNetSockets();
 void pollHttpServers();
+bool hasActiveHttpServers();
+
 
 EventLoop::EventLoop(JSContext* ctx)
     : ctx_(ctx), nextTimerId_(1), running_(false) {
@@ -85,7 +87,7 @@ void EventLoop::nextTick(JSValue callback) {
 }
 
 bool EventLoop::hasWork() const {
-    return !timers_.empty() || !microtasks_.empty() || !nextTickQueue_.empty();
+    return !timers_.empty() || !microtasks_.empty() || !nextTickQueue_.empty() || hasActiveHttpServers();
 }
 
 void EventLoop::stop() {
