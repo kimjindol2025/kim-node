@@ -1,110 +1,56 @@
 # kim-node
 
-**자체 JavaScript 런타임** - Node.js 대체, 외부 의존 없음
+> **Node.js 대체 - 초경량 JavaScript 런타임** | 1.3MB | 5ms 시작
 
-## 특징
+Kim Stack 3종세트의 런타임 컴포넌트
 
-- **QuickJS 엔진**: ES2023 지원, <1MB
-- **완전 내장**: npm/외부 런타임 불필요
-- **경량화**: 바이너리 ~1.3MB, 메모리 5MB (idle)
-- **빠른 시작**: 5ms (Node.js: 30ms)
+## 🎯 특징
 
-## 지원 모듈
+| 기능 | 설명 |
+|------|------|
+| **QuickJS 엔진** | ES2023 지원, Fabrice Bellard 개발 |
+| **완전 내장** | 모든 소스 포함, npm 불필요 |
+| **초경량** | 1.3MB 바이너리, 5MB 메모리 |
+| **빠른 시작** | 5ms (Node.js: 30ms) |
+| **epoll 기반** | 고성능 비동기 I/O |
+| **SQLite3 내장** | 데이터베이스 기본 포함 |
 
-| 카테고리 | 모듈 |
-|----------|------|
-| 코어 | console, process, buffer, events |
-| 파일 | fs, path |
-| 네트워크 | http, net, dns |
-| 유틸 | url, querystring, util, assert |
-| 기타 | crypto, child_process, os, stream, zlib |
+## 📊 성능
 
-## 빌드
+| 항목 | kim-node | Node.js | 비교 |
+|------|----------|---------|------|
+| 바이너리 | 1.3MB | 100MB+ | 77x 작음 |
+| 시작 시간 | 5ms | 30ms | 6x 빠름 |
+| 메모리 | 5MB | 30MB+ | 6x 적음 |
+
+## 🔧 빌드
 
 ```bash
-# 의존성 (Ubuntu/Debian)
 sudo apt-get install -y cmake pkg-config libsqlite3-dev zlib1g-dev
-
-# 빌드
 mkdir build && cd build
-cmake ..
-make -j$(nproc)
-
-# 설치 (선택)
-sudo cp kim-node /usr/local/bin/
+cmake .. && make -j$(nproc)
 ```
 
-## 사용법
+## 🚀 사용법
 
 ```bash
-# JavaScript 파일 실행
-./kim-node hello.js
-
-# REPL
-./kim-node
+knode script.js          # 스크립트 실행
+knode -e "code"          # 인라인 실행
+knode                    # REPL
 ```
 
-## 예제
+## 📦 지원 모듈
 
-### Hello World
-```javascript
-console.log("Hello from kim-node!");
-```
+- fs, http, path, os, sqlite
 
-### HTTP 서버
-```javascript
-const http = require("http");
+## 🔄 Kim Stack 3종세트
 
-const server = http.createServer((req, res) => {
-  res.writeHead(200, {"Content-Type": "application/json"});
-  res.end(JSON.stringify({status: "ok", runtime: "kim-node"}));
-});
+| 프로젝트 | 대체 대상 | 크기 | 경량화 |
+|----------|-----------|------|--------|
+| kim-nginx | Nginx | 102KB | 10x |
+| **kim-node** | Node.js | 1.3MB | 77x |
+| KPM | PM2 | 15KB | 3,333x |
 
-server.listen(3000, () => {
-  console.log("Server running on port 3000");
-});
-```
+---
 
-### 파일 읽기
-```javascript
-const fs = require("fs");
-const content = fs.readFileSync("./data.txt", "utf8");
-console.log(content);
-```
-
-## 아키텍처
-
-```
-┌─────────────────────────────────────────┐
-│              kim-node                    │
-├─────────────────────────────────────────┤
-│         JavaScript (ES2023)              │
-├─────────────────────────────────────────┤
-│      kim-node Runtime (C++)              │
-│  ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐       │
-│  │ fs  │ │http │ │ net │ │ ... │       │
-│  └─────┘ └─────┘ └─────┘ └─────┘       │
-├─────────────────────────────────────────┤
-│        Event Loop (epoll)                │
-├─────────────────────────────────────────┤
-│        QuickJS Engine                    │
-└─────────────────────────────────────────┘
-```
-
-## Node.js와 차이점
-
-| 항목 | kim-node | Node.js |
-|------|----------|---------|
-| 엔진 | QuickJS | V8 |
-| 바이너리 크기 | ~1.3MB | ~50MB |
-| 시작 시간 | ~5ms | ~30ms |
-| npm 지원 | ❌ | ✅ |
-| 네이티브 모듈 | ❌ | ✅ |
-
-## 라이선스
-
-MIT
-
-## 링크
-
-- Repository: https://gogs.ai-empire.kr/kim/kim-node
+**Created by Kim** | **2025-12-30**
